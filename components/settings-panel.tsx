@@ -12,7 +12,7 @@ export function SettingsPanel() {
     <main>
       <header className="page-header">
         <h1>Settings</h1>
-        <p>Theme and row density stay in the browser. Filters and records do not.</p>
+        <p>Theme and row density stay in this browser. The filter lives in the address.</p>
       </header>
       <fieldset>
         <legend>Theme</legend>

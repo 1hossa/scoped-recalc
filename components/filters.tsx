@@ -1,22 +1,24 @@
 "use client";
 
-import { startTransition } from "react";
-import { useDashboard } from "@/lib/store";
 import { REGIONS, STATUSES, type GridQuery } from "@/lib/types";
 
-export function Filters() {
-  const draftText = useDashboard((state) => state.draftText);
-  const status = useDashboard((state) => state.query.status);
-  const region = useDashboard((state) => state.query.region);
-  const setDraftText = useDashboard((state) => state.setDraftText);
-  const applyQueryPatch = useDashboard((state) => state.applyQueryPatch);
-
-  function commit(patch: Partial<GridQuery>) {
-    startTransition(() => {
-      applyQueryPatch(patch);
-    });
-  }
-
+export function Filters({
+  draft,
+  status,
+  region,
+  onDraft,
+  onFocus,
+  onBlur,
+  onCommit,
+}: {
+  draft: string;
+  status: GridQuery["status"];
+  region: GridQuery["region"];
+  onDraft: (value: string) => void;
+  onFocus: () => void;
+  onBlur: () => void;
+  onCommit: (patch: Partial<GridQuery>) => void;
+}) {
   return (
     <form
       className="filters"
@@ -27,12 +29,10 @@ export function Filters() {
       <label>
         Search
         <input
-          value={draftText}
-          onChange={(event) => {
-            const value = event.target.value;
-            setDraftText(value);
-            commit({ text: value });
-          }}
+          value={draft}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onChange={(event) => onDraft(event.target.value)}
           placeholder="Name, team, or id"
           autoComplete="off"
         />
@@ -41,9 +41,7 @@ export function Filters() {
         Status
         <select
           value={status}
-          onChange={(event) => {
-            commit({ status: event.target.value as GridQuery["status"] });
-          }}
+          onChange={(event) => onCommit({ status: event.target.value as GridQuery["status"] })}
         >
           <option value="all">All statuses</option>
           {STATUSES.map((item) => (
@@ -57,9 +55,7 @@ export function Filters() {
         Region
         <select
           value={region}
-          onChange={(event) => {
-            commit({ region: event.target.value as GridQuery["region"] });
-          }}
+          onChange={(event) => onCommit({ region: event.target.value as GridQuery["region"] })}
         >
           <option value="all">All regions</option>
           {REGIONS.map((item) => (

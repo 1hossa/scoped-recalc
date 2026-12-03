@@ -1,62 +1,41 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
-import { averageScoreByRegion, countByStatus } from "@/lib/aggregate";
-import { applyQuery } from "@/lib/query";
-import { useDashboard } from "@/lib/store";
+import type { RecordPage } from "@/lib/page-query";
 import { Filters } from "./filters";
-import { PanelBoundary, PreviewBody } from "./panel-boundary";
-import { SyncPanel } from "./sync-panel";
+import { ResultSummary } from "./result-summary";
+import { useRecordSearch } from "./use-record-search";
 
 const Charts = dynamic(() => import("./charts").then((mod) => mod.Charts), {
   loading: () => <p>Loading charts…</p>,
 });
 
-export function Overview() {
-  const records = useDashboard((state) => state.records);
-  const query = useDashboard((state) => state.query);
-  const [armed, setArmed] = useState(false);
-  const [boundaryKey, setBoundaryKey] = useState(0);
-  const rows = useMemo(() => applyQuery(records, query), [records, query]);
-  const byStatus = useMemo(() => countByStatus(rows), [rows]);
-  const byRegion = useMemo(() => averageScoreByRegion(rows), [rows]);
+export function Overview({ page }: { page: RecordPage }) {
+  const search = useRecordSearch();
 
   return (
     <main>
       <header className="page-header">
         <h1>Overview</h1>
-        <p>
-          Charts follow the same filters as the table. The chart bundle loads only on this page.
-        </p>
+        <p>Charts follow the same address as the table. Recharts loads only on this page.</p>
       </header>
-      <Filters />
-      <p className="summary">
-        {rows.length.toLocaleString()} records in the current query, out of{" "}
-        {records.length.toLocaleString()}.
-      </p>
-      <Charts byStatus={byStatus} byRegion={byRegion} />
-      <div className="split">
-        <SyncPanel />
-        <section className="panel">
-          <h2>Preview</h2>
-          <PanelBoundary key={boundaryKey}>
-            <PreviewBody armed={armed} />
-          </PanelBoundary>
-          <button type="button" onClick={() => setArmed(true)}>
-            Simulate render error
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setArmed(false);
-              setBoundaryKey((value) => value + 1);
-            }}
-          >
-            Reset preview
-          </button>
-        </section>
-      </div>
+      <Filters
+        draft={search.draft}
+        status={search.query.status}
+        region={search.query.region}
+        onDraft={search.onDraft}
+        onFocus={search.onFocus}
+        onBlur={search.onBlur}
+        onCommit={search.commit}
+      />
+      <ResultSummary
+        total={page.total}
+        datasetSize={page.datasetSize}
+        updating={search.isPending || search.draft !== search.query.text}
+        inputMs={search.inputMs}
+        commitMs={search.commitMs}
+      />
+      <Charts byStatus={page.byStatus} byRegion={page.byRegion} />
     </main>
   );
 }

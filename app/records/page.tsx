@@ -1,15 +1,17 @@
-import { Filters } from "@/components/filters";
-import { RecordGrid } from "@/components/record-grid";
+import { connection } from "next/server";
+import { RecordsExplorer } from "@/components/records-explorer";
+import { readPage } from "@/lib/dataset";
+import { PAGE_SIZE } from "@/lib/page-query";
+import { parseQuery, readParam } from "@/lib/url-query";
 
-export default function RecordsPage() {
-  return (
-    <main>
-      <header className="page-header">
-        <h1>Records</h1>
-        <p>Search stays on the keystroke. Filtering and sorting run in a transition.</p>
-      </header>
-      <Filters />
-      <RecordGrid />
-    </main>
-  );
+export default async function RecordsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  await connection();
+  const params = await searchParams;
+  const focus = readParam(params, "focus");
+  const initial = readPage(parseQuery(params), 0, PAGE_SIZE, focus || undefined);
+  return <RecordsExplorer initial={initial} />;
 }

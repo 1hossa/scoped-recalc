@@ -1,44 +1,72 @@
 # scoped-recalc
 
-Analytics dashboard over 12,000 account records. Overview charts, a windowed table, a validated record form, and settings that remember theme and density.
+A records dashboard over 12,000 accounts. The search field updates on the keystroke. The filter, the sort, and the chart totals are a server query, and the query is the address.
 
 ## Problem
 
-A dashboard that recomputes on every keystroke stalls the search field once the query or the chart work grows. This app keeps the field on the urgent update and moves filter, sort, and chart inputs onto a transition.
+A dashboard that filters a large list on every keystroke has two costs. One is the scan. The other is painting the new result, and shipping the whole list to the browser in the first place. Putting both on the keystroke makes the field wait. This app keeps the field on the urgent update. The committed query is the URL. The scan runs in the server process, and the table paints a window of that result.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  filters[Filter controls] --> draft[Urgent draft text]
-  filters --> transition[startTransition]
-  transition --> store[Zustand query]
-  store --> queryLib[lib/query.ts]
-  queryLib --> table[Windowed table]
-  queryLib --> aggregate[lib/aggregate.ts]
-  aggregate --> charts[Recharts, lazy]
-  form[React Hook Form + Zod] --> store
-  settings[Theme and density] --> persist[localStorage via Zustand]
+  field[Search field] --> draft[Urgent draft]
+  field --> transition[startTransition]
+  transition --> url[URL query]
+  url --> server[Server catalog]
+  server --> cache[Sorted match, cached per query]
+  cache --> window[Row window]
+  cache --> totals[Chart totals]
+  window --> table[Windowed table]
+  totals --> charts[Recharts, lazy]
+  form[React Hook Form + Zod] --> write[PUT or POST]
+  write --> rule[Version and paused-score rule]
+  rule --> table
 ```
 
-`lib/query.ts` filters and sorts. `lib/aggregate.ts` turns that result into chart rows. `lib/store.ts` holds the query, the record list, and the preferences. Only theme and density are persisted. The 12,000 records stay in memory so a refresh does not write them to disk.
+`lib/rows.ts` can build the 12,000 records. Only the server catalog imports it. The catalog lives on `globalThis` for the life of the Node process, so an edit survives the next request and disappears when the process restarts. `lib/query.ts` filters and sorts. `lib/page-query.ts` slices a window and aggregates the full match, not the slice. Scroll requests reuse the sorted match for that query instead of sorting again.
 
-Zustand is enough because the state is a few fields and a list, shared by the overview and the table. Redux would add actions and a provider for no extra constraint. Jotai would split the same fields into atoms without making the transition boundary clearer.
+The client never imports the catalog. A production client bundle does not contain the generated names.
 
 Routes:
 
-- `/` overview, charts, sync retry, and a render-error preview
-- `/records` the table
-- `/records/new` and `/records/[id]/edit` the form
-- `/settings` theme and density
+- `/` overview. Charts use the same query as the table. Recharts loads only here.
+- `/records` the windowed table.
+- `/records/new` and `/records/[id]/edit` the form.
+- `/settings` theme and density.
 
-The chart module is loaded with `next/dynamic`, so Recharts is not in the first JavaScript for the table or settings. A class error boundary catches the preview panel. The sync panel is a failed promise with a retry button, because error boundaries do not catch event-handler failures.
+`focus` on a records URL opens the window on that row. It is not part of the filter.
 
 `AGENTS.md` is the working agreement. `.cursor/rules/conventions.mdc` is the short rule Cursor loads. `skills/grid/SKILL.md` is the procedure for changing the grid.
 
+## State
+
+The address is the source of truth for the query: `q`, `status`, `region`, `sort`, and `dir`. Defaults are omitted. Overview and Records keep that query when you move between them, so a filtered view is a link.
+
+Zustand holds what should not be in the address: theme, row density, and the save that is in flight. Theme and density are the only fields written to `localStorage`. Redux would add actions and a provider for three fields. Jotai would split the same fields into atoms without making the URL boundary clearer.
+
+The search field writes its draft immediately. `router.replace` runs inside `startTransition`, so a fast typist keeps the latest address and an older response cannot replace it. A response is applied only when its id is still the latest request.
+
 ## Performance
 
-The search input writes `draftText` immediately. `applyQueryPatch` runs inside `startTransition`, and the table and charts memoize `applyQuery` on the committed query. The table paints a fixed-height window plus overscan instead of 12,000 nodes. Header and body are separate tables so the header stays put.
+On the machine that produced this README, 3 December 2026:
+
+| What                                         | Result          | How to repeat                      |
+| -------------------------------------------- | --------------- | ---------------------------------- |
+| Filter and sort of all 12,000 rows           | median 0.95 ms  | `npm run bench`                    |
+| JSON size of those rows                      | 1,612,601 bytes | same command                       |
+| Search field paint, production, query `mina` | 3 ms            | the summary line under the filters |
+| Results caught up with that keystroke        | 248 ms          | the same line, `results`           |
+
+The scan is cheap. The 1.6 MB payload and a full table render are not. The field does not wait for the round trip. The summary line is the contract: `input` is the time from the keystroke to the next paint of the draft, and `results` is the time until the server render for that query lands. The numbers move with the machine and the query.
+
+The table keeps a fixed-height window plus overscan. Header and body are separate tables with the same column widths. Arrow keys move between the sort buttons.
+
+## Writes
+
+The form validates with Zod before the request. The server validates the same schema. A row has a version. A write with an old version is discarded. A paused account cannot hold a score above 90. Either rejection leaves the stored row unchanged.
+
+The table paints the edited values immediately, then the route waits 450 ms so that paint is visible. On success the server row replaces it. On rejection the optimistic row is removed and the page says the edit was discarded. Render errors still fall through to `app/error.tsx`. A rejected write is not one of them: the route returns 422 or 409, and the client rolls the row back.
 
 ## Lighthouse
 
@@ -46,7 +74,7 @@ Measured on 3 December 2026 with headless Lighthouse against `next start` on the
 
 | Metric         | Score |
 | -------------- | ----- |
-| Performance    | 62    |
+| Performance    | 87    |
 | Accessibility  | 100   |
 | Best practices | 96    |
 | SEO            | 100   |
@@ -55,10 +83,11 @@ Measured on 3 December 2026 with headless Lighthouse against `next start` on the
 
 ```bash
 npm run dev
+npm run bench
 npm run format:check
 npm run lint
 npm run typecheck
 npm test
 ```
 
-GitHub Actions runs the four checks on push and on pull requests. This repo is not deployed from CI.
+GitHub Actions runs format, lint, types, and Vitest on push and on pull requests. This repo is not deployed from CI.

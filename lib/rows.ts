@@ -1,6 +1,5 @@
-import { REGIONS, STATUSES, type RecordRow } from "./types";
+import { REGIONS, STATUSES, TEAMS, type RecordRow } from "./types";
 
-export const TEAMS = ["Platform", "Billing", "Growth", "Support", "Data"] as const;
 const FIRST_NAMES = ["Mina", "Owen", "Lea", "Noah", "Iris", "Hugo", "Ava", "Leo"] as const;
 const LAST_NAMES = [
   "Keller",
@@ -32,10 +31,9 @@ export function createRows(count = ROW_COUNT): RecordRow[] {
       region: REGIONS[index % REGIONS.length],
       score: (index * 17) % 100,
       updated: `2026-${month}-${day}`,
+      version: 1,
     });
   }
 
   return rows;
 }
-
-export const ROWS = createRows();

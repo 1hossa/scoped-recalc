@@ -3,4 +3,4 @@ description: Conventions for the records dashboard
 alwaysApply: true
 ---
 
-Follow AGENTS.md. Query rules stay in lib/query.ts. Chart totals stay in lib/aggregate.ts. Zustand holds filters, records, theme, and density. The search field updates immediately. Query updates run inside startTransition. Do not render all 12,000 rows. Do not invent Lighthouse scores.
+Follow AGENTS.md. The URL is the committed query. Zustand holds theme, density, and the in-flight save. The search field updates immediately. URL updates run inside startTransition. The 12,000 records stay in the server catalog. Do not render the full match. Do not invent Lighthouse scores.

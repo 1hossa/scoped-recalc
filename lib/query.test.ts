@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyQuery, filterRows, nextSort, sortRows } from "./query";
+import { applyQuery, filterRows, sortRows } from "./query";
 import { createRows } from "./rows";
 import { INITIAL_QUERY, type RecordRow } from "./types";
 
@@ -12,6 +12,7 @@ const sample: RecordRow[] = [
     region: "US",
     score: 40,
     updated: "2026-02-02",
+    version: 1,
   },
   {
     id: "rec-00001",
@@ -21,6 +22,7 @@ const sample: RecordRow[] = [
     region: "EU",
     score: 10,
     updated: "2026-01-01",
+    version: 1,
   },
   {
     id: "rec-00003",
@@ -30,6 +32,7 @@ const sample: RecordRow[] = [
     region: "APAC",
     score: 90,
     updated: "2026-03-03",
+    version: 1,
   },
 ];
 
@@ -91,22 +94,6 @@ describe("applyQuery", () => {
     });
 
     expect(result.map((row) => row.id)).toEqual(["rec-00003", "rec-00001"]);
-  });
-});
-
-describe("nextSort", () => {
-  it("toggles direction when the same column is chosen again", () => {
-    expect(nextSort({ ...INITIAL_QUERY, sortKey: "name", sortDirection: "asc" }, "name")).toEqual({
-      sortKey: "name",
-      sortDirection: "desc",
-    });
-  });
-
-  it("starts a new column at ascending", () => {
-    expect(nextSort(INITIAL_QUERY, "score")).toEqual({
-      sortKey: "score",
-      sortDirection: "asc",
-    });
   });
 });
 

@@ -11,6 +11,7 @@ const rows: RecordRow[] = [
     region: "EU",
     score: 10,
     updated: "2026-01-01",
+    version: 1,
   },
   {
     id: "b",
@@ -20,6 +21,7 @@ const rows: RecordRow[] = [
     region: "EU",
     score: 30,
     updated: "2026-01-02",
+    version: 1,
   },
   {
     id: "c",
@@ -29,6 +31,7 @@ const rows: RecordRow[] = [
     region: "US",
     score: 40,
     updated: "2026-01-03",
+    version: 1,
   },
 ];
 

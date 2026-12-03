@@ -45,17 +45,3 @@ export function sortRows(
 export function applyQuery(rows: readonly RecordRow[], query: GridQuery): RecordRow[] {
   return sortRows(filterRows(rows, query), query.sortKey, query.sortDirection);
 }
-
-export function nextSort(
-  current: GridQuery,
-  key: SortKey,
-): Pick<GridQuery, "sortKey" | "sortDirection"> {
-  if (current.sortKey === key) {
-    return {
-      sortKey: key,
-      sortDirection: current.sortDirection === "asc" ? "desc" : "asc",
-    };
-  }
-
-  return { sortKey: key, sortDirection: "asc" };
-}

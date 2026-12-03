@@ -1,44 +1,49 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { ROWS } from "./rows";
-import { INITIAL_QUERY, type GridQuery, type RecordRow } from "./types";
+import type { RecordRow } from "./types";
 
 export type Theme = "light" | "dark";
 export type Density = "comfortable" | "compact";
 
+export type SaveState =
+  | { phase: "idle" }
+  | {
+      phase: "pending";
+      row: RecordRow;
+      prepend: boolean;
+      revisionAtStart: number;
+      confirmed: boolean;
+    }
+  | { phase: "error"; name: string; message: string };
+
 type DashboardState = {
-  draftText: string;
-  query: GridQuery;
   theme: Theme;
   density: Density;
-  records: RecordRow[];
-  setDraftText: (text: string) => void;
-  applyQueryPatch: (patch: Partial<GridQuery>) => void;
+  save: SaveState;
   setTheme: (theme: Theme) => void;
   setDensity: (density: Density) => void;
-  upsertRecord: (row: RecordRow) => void;
+  beginSave: (pending: { row: RecordRow; prepend: boolean; revisionAtStart: number }) => void;
+  confirmSave: (row: RecordRow) => void;
+  failSave: (name: string, message: string) => void;
+  clearSave: () => void;
 };
 
 export const useDashboard = create<DashboardState>()(
   persist(
     (set) => ({
-      draftText: "",
-      query: INITIAL_QUERY,
       theme: "light",
       density: "comfortable",
-      records: ROWS,
-      setDraftText: (draftText) => set({ draftText }),
-      applyQueryPatch: (patch) => set((state) => ({ query: { ...state.query, ...patch } })),
+      save: { phase: "idle" },
       setTheme: (theme) => set({ theme }),
       setDensity: (density) => set({ density }),
-      upsertRecord: (row) =>
+      beginSave: (pending) => set({ save: { phase: "pending", confirmed: false, ...pending } }),
+      confirmSave: (row) =>
         set((state) => {
-          const index = state.records.findIndex((item) => item.id === row.id);
-          if (index === -1) return { records: [row, ...state.records] };
-          const records = state.records.slice();
-          records[index] = row;
-          return { records };
+          if (state.save.phase !== "pending") return state;
+          return { save: { ...state.save, row, confirmed: true } };
         }),
+      failSave: (name, message) => set({ save: { phase: "error", name, message } }),
+      clearSave: () => set({ save: { phase: "idle" } }),
     }),
     {
       name: "scoped-recalc",

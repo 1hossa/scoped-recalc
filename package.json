@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "bench": "vitest run scripts/bench-query.test.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -19,6 +20,7 @@
     "react-dom": "19.3.1",
     "react-hook-form": "^7.92.0",
     "recharts": "^3.11.3",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
