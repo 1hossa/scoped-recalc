@@ -1,5 +1,5 @@
-import { RecalcDemo } from "./recalc-demo";
+import { RecordGrid } from "./grid";
 
 export default function Home() {
-  return <RecalcDemo />;
+  return <RecordGrid />;
 }

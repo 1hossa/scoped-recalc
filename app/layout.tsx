@@ -13,9 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Scoped recalculation",
-  description:
-    "A Next.js demo that keeps a filter field responsive while a heavy row score runs.",
+  title: "Records",
+  description: "A 12,000-row account grid with filters, sorting, and non-blocking updates.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

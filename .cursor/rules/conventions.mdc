@@ -1,0 +1,6 @@
+---
+description: Conventions for the records grid
+alwaysApply: true
+---
+
+Follow AGENTS.md. Filter and sort belong in lib/query.ts and lib/query.test.ts. The search input updates immediately; grid updates run inside startTransition. Do not render all 12,000 rows. Do not invent Lighthouse scores. Run format:check, lint, typecheck, and test before handing work back.
