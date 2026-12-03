@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import { Shell } from "@/components/shell";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,14 +15,18 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Records",
-  description: "A 12,000-row account grid with filters, sorting, and non-blocking updates.",
+  title: "Records dashboard",
+  description: "Filters, a windowed table, and charts over 12,000 account records.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body>{children}</body>
+      <body>
+        <Shell>
+          <Suspense fallback={<main>Loading…</main>}>{children}</Suspense>
+        </Shell>
+      </body>
     </html>
   );
 }

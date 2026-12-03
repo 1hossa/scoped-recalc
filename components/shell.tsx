@@ -1,0 +1,56 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Suspense, useEffect, type ReactNode } from "react";
+import { useDashboard, type Theme } from "@/lib/store";
+
+const LINKS = [
+  { href: "/", label: "Overview" },
+  { href: "/records", label: "Records" },
+  { href: "/records/new", label: "Add record" },
+  { href: "/settings", label: "Settings" },
+];
+
+export function Shell({ children }: { children: ReactNode }) {
+  const theme = useDashboard((state) => state.theme);
+  const setTheme = useDashboard((state) => state.setTheme);
+
+  useEffect(() => {
+    void useDashboard.persist.rehydrate();
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  return (
+    <>
+      <Suspense fallback={<nav className="nav" aria-hidden="true" />}>
+        <Nav theme={theme} onToggleTheme={() => setTheme(theme === "light" ? "dark" : "light")} />
+      </Suspense>
+      {children}
+    </>
+  );
+}
+
+function Nav({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
+  const pathname = usePathname();
+
+  return (
+    <nav className="nav">
+      {LINKS.map((link) => (
+        <Link
+          key={link.href}
+          href={link.href}
+          aria-current={pathname === link.href ? "page" : undefined}
+        >
+          {link.label}
+        </Link>
+      ))}
+      <button type="button" onClick={onToggleTheme}>
+        {theme === "light" ? "Dark theme" : "Light theme"}
+      </button>
+    </nav>
+  );
+}

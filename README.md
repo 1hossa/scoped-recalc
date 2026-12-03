@@ -1,35 +1,55 @@
 # scoped-recalc
 
-Account records grid: 12,000 rows, text search, status and region filters, column sorting, and a windowed table. Built with the Next.js App Router and TypeScript.
+Analytics dashboard over 12,000 account records. Overview charts, a windowed table, a validated record form, and settings that remember theme and density.
 
 ## Problem
 
-A grid that filters on every keystroke feels broken when the work shares the render with the input. The field drops characters, then the rows arrive late. This demo keeps the field on the urgent update and moves the query onto a transition.
+A dashboard that recomputes on every keystroke stalls the search field once the query or the chart work grows. This app keeps the field on the urgent update and moves filter, sort, and chart inputs onto a transition.
 
 ## Architecture
 
-`lib/rows.ts` builds a deterministic set of records. `lib/query.ts` is the only place that filters and sorts. `app/grid.tsx` owns the field state and calls `startTransition` before it commits the query. `app/page.tsx` stays a server component and renders the client grid.
+```mermaid
+flowchart LR
+  filters[Filter controls] --> draft[Urgent draft text]
+  filters --> transition[startTransition]
+  transition --> store[Zustand query]
+  store --> queryLib[lib/query.ts]
+  queryLib --> table[Windowed table]
+  queryLib --> aggregate[lib/aggregate.ts]
+  aggregate --> charts[Recharts, lazy]
+  form[React Hook Form + Zod] --> store
+  settings[Theme and density] --> persist[localStorage via Zustand]
+```
 
-The window draws a fixed-height slice plus overscan. Header and body are separate tables with the same column widths, so the header stays put while the body scrolls. A virtualizer library is unnecessary while every row is one line.
+`lib/query.ts` filters and sorts. `lib/aggregate.ts` turns that result into chart rows. `lib/store.ts` holds the query, the record list, and the preferences. Only theme and density are persisted. The 12,000 records stay in memory so a refresh does not write them to disk.
 
-Vitest covers filter, sort, tie-breaks, and the 12,000-row generator. Those rules are pure, so the tests do not need a browser. Playwright is the right tool for a later click-through, not for this logic.
+Zustand is enough because the state is a few fields and a list, shared by the overview and the table. Redux would add actions and a provider for no extra constraint. Jotai would split the same fields into atoms without making the transition boundary clearer.
 
-Agent instructions sit next to the code on purpose. `AGENTS.md` is the working agreement. `.cursor/rules/conventions.mdc` is the short rule a Cursor session loads. `skills/grid/SKILL.md` is the procedure for changing the grid. A person and an agent then follow the same path: change `lib/query.ts`, add a test, then touch the component.
+Routes:
+
+- `/` overview, charts, sync retry, and a render-error preview
+- `/records` the table
+- `/records/new` and `/records/[id]/edit` the form
+- `/settings` theme and density
+
+The chart module is loaded with `next/dynamic`, so Recharts is not in the first JavaScript for the table or settings. A class error boundary catches the preview panel. The sync panel is a failed promise with a retry button, because error boundaries do not catch event-handler failures.
+
+`AGENTS.md` is the working agreement. `.cursor/rules/conventions.mdc` is the short rule Cursor loads. `skills/grid/SKILL.md` is the procedure for changing the grid.
 
 ## Performance
 
-Search text is React state that updates on the keystroke. Filter, selects, and sort go through `startTransition`, and the visible rows are a `useMemo` of `applyQuery`. The DOM stays near the viewport height instead of 12,000 nodes. The in-memory query is cheap at this size. The transition is the seam for when the query gets heavier.
+The search input writes `draftText` immediately. `applyQueryPatch` runs inside `startTransition`, and the table and charts memoize `applyQuery` on the committed query. The table paints a fixed-height window plus overscan instead of 12,000 nodes. Header and body are separate tables so the header stays put.
 
 ## Lighthouse
 
-Not measured yet. Run a mobile Lighthouse pass against a production build, then fill the table. Do not estimate the scores.
+Measured on 3 December 2026 with headless Lighthouse against `next start` on the overview route. Mobile defaults. These are the scores from that run, not a target.
 
 | Metric         | Score |
 | -------------- | ----- |
-| Performance    | —     |
-| Accessibility  | —     |
-| Best practices | —     |
-| SEO            | —     |
+| Performance    | 62    |
+| Accessibility  | 100   |
+| Best practices | 96    |
+| SEO            | 100   |
 
 ## Scripts
 
@@ -41,4 +61,4 @@ npm run typecheck
 npm test
 ```
 
-GitHub Actions runs the four checks on push and on pull requests. This repo is not deployed.
+GitHub Actions runs the four checks on push and on pull requests. This repo is not deployed from CI.

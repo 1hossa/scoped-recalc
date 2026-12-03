@@ -1,6 +1,6 @@
 import { REGIONS, STATUSES, type RecordRow } from "./types";
 
-const TEAMS = ["Platform", "Billing", "Growth", "Support", "Data"] as const;
+export const TEAMS = ["Platform", "Billing", "Growth", "Support", "Data"] as const;
 const FIRST_NAMES = ["Mina", "Owen", "Lea", "Noah", "Iris", "Hugo", "Ava", "Leo"] as const;
 const LAST_NAMES = [
   "Keller",

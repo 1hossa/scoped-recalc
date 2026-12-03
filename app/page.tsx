@@ -1,5 +1,5 @@
-import { RecordGrid } from "./grid";
+import { Overview } from "@/components/overview";
 
-export default function Home() {
-  return <RecordGrid />;
+export default function HomePage() {
+  return <Overview />;
 }
